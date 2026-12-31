@@ -16,6 +16,8 @@ import {
   Upload,
 } from 'lucide-react'
 
+import { faviconFor, fetchPreview, tidyUrl } from './preview.js'
+
 const STORAGE_KEY = 'summit-list-v1'
 
 const PRIORITIES = [
@@ -118,21 +120,6 @@ function toUrl(text) {
   }
 }
 
-// Reads the page's title and preview image through Microlink (free, no key, CORS-enabled).
-async function fetchPreview(url) {
-  const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`)
-  const json = await res.json()
-  if (json.status !== 'success') throw new Error('No preview')
-  const d = json.data
-  const priceMatch = `${d.title || ''} ${d.description || ''}`.match(/\$\s?(\d[\d,]*(?:\.\d{2})?)/)
-  return {
-    title: d.title || null,
-    image: d.image?.url || d.logo?.url || null,
-    site: d.publisher || null,
-    price: priceMatch ? Number(priceMatch[1].replace(/,/g, '')) : null,
-  }
-}
-
 function daysUntil(date) {
   if (!date) return null
   const target = new Date(`${date}T00:00:00`)
@@ -186,7 +173,7 @@ export default function App() {
     e.preventDefault()
     const text = draft.text.trim()
     if (!text) return
-    const url = toUrl(text)
+    const url = toUrl(text) && new URL(tidyUrl(toUrl(text).href))
     const host = url ? url.hostname.replace(/^www\./, '') : null
     const item = normalizeItem({
       id: crypto.randomUUID(),
@@ -538,7 +525,7 @@ export default function App() {
                   onToggle={() => setOpenId(openId === it.id ? null : it.id)}
                   patch={(p) => patchItem(it.id, p)}
                   remove={() => removeItem(it.id)}
-                  refetch={() => refetch(it.id, it.url, true)}
+                  refetch={() => refetch(it.id, it.url, it.title !== it.site && !it.title.includes('.'))}
                 />
               ))}
             </ul>
@@ -572,6 +559,8 @@ function Item({ it, over, open, onToggle, patch, remove, refetch }) {
           <Loader2 className="spin" size={20} aria-label="Loading preview" />
         ) : it.image ? (
           <img src={it.image} alt="" loading="lazy" onError={() => patch({ image: null })} />
+        ) : it.url && faviconFor(it.url) ? (
+          <img className="logo-fallback" src={faviconFor(it.url)} alt="" />
         ) : (
           <Mountain size={22} aria-hidden="true" />
         )}
@@ -594,6 +583,7 @@ function Item({ it, over, open, onToggle, patch, remove, refetch }) {
           </select>
           {it.url && (
             <a href={it.url} target="_blank" rel="noreferrer" className="site">
+              {faviconFor(it.url) && <img className="favicon" src={faviconFor(it.url)} alt="" />}
               {it.site} <ExternalLink size={12} aria-hidden="true" />
             </a>
           )}
@@ -639,7 +629,7 @@ function Item({ it, over, open, onToggle, patch, remove, refetch }) {
                 }}
               />
               <button onClick={refetch} disabled={!toUrl(it.url || '') || it.loading}>
-                <RefreshCw size={14} aria-hidden="true" /> Get picture
+                <RefreshCw size={14} aria-hidden="true" /> Refresh from link
               </button>
             </span>
           </label>
