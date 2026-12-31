@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   List,
   ListChecks,
+  LockKeyhole,
   Loader2,
   Mountain,
   Plus,
@@ -91,7 +92,7 @@ const DEFAULTS = {
 
 const normalizeItem = (it) => ({ qty: 1, weight: 0, notes: '', image: null, site: null, url: null, ...it, loading: false })
 
-function normalize(saved) {
+export function normalize(saved) {
   if (!saved || !Array.isArray(saved.items)) return null
   return {
     ...DEFAULTS,
@@ -101,7 +102,7 @@ function normalize(saved) {
   }
 }
 
-function load() {
+export function load() {
   try {
     return normalize(JSON.parse(localStorage.getItem(STORAGE_KEY))) || DEFAULTS
   } catch {
@@ -129,8 +130,8 @@ function daysUntil(date) {
   return Math.round((target - today) / 86400000)
 }
 
-export default function App() {
-  const [state, setState] = useState(load)
+export default function App({ initial, onSave, onLock }) {
+  const [state, setState] = useState(initial)
   const [draft, setDraft] = useState({ text: '', price: '', priority: 1, category: CATEGORIES[0] })
   const [status, setStatus] = useState('all')
   const [category, setCategory] = useState(null)
@@ -141,7 +142,8 @@ export default function App() {
   const { budget, trip, items, view, sort, group } = state
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    onSave(state)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
   const set = (patch) => setState((s) => ({ ...s, ...patch }))
@@ -416,7 +418,10 @@ export default function App() {
             <Upload size={16} aria-hidden="true" /> Import backup
           </button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={importData} />
-          <p className="fine">Saved in this browser only. Export to move it to another device.</p>
+          <button onClick={onLock}>
+            <LockKeyhole size={16} aria-hidden="true" /> Lock
+          </button>
+          <p className="fine">Saved encrypted in this browser only. Export to move it to another device; the backup file is not encrypted.</p>
         </section>
       </aside>
 

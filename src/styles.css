@@ -318,6 +318,47 @@ input[type='number']::-webkit-inner-spin-button {
   color: var(--side-muted);
 }
 
+/* Password screen */
+.gate-form {
+  display: grid;
+  gap: 12px;
+}
+
+.gate-form h2 {
+  margin: 0;
+}
+
+.gate-form .fine {
+  margin: 0;
+}
+
+.gate-form label {
+  display: grid;
+  gap: 4px;
+  color: var(--side-muted);
+  font-size: 13px;
+}
+
+.gate-form input {
+  border: 1px solid #5b6a66;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+
+.gate-form .warn {
+  margin: 0;
+}
+
+.gate-form .add-btn {
+  justify-self: start;
+}
+
+.gate-form .add-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Add form */
 .add {
   display: grid;
